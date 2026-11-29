@@ -12,6 +12,9 @@ npm run seed           # optional demo books
 npm run dev            # http://127.0.0.1:5000
 ```
 
+For a deployed client, set `CLIENT_ORIGIN` to the public frontend URL and, where available,
+configure `AUTH_ISSUER` and `AUTH_AUDIENCE` to pin JWT validation to that deployment.
+
 Environment variables:
 
 | Name | Purpose |
