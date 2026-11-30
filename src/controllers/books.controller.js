@@ -136,8 +136,27 @@ async function deleteBook(req, res) {
     throw new ApiError(403, "You can only delete books that you added.");
   }
 
-  await books().deleteOne({ _id: id });
+  // Remove the loans first and put them back if the book delete fails, so a
+  // half-finished delete never leaves borrow rows pointing at a missing book.
+  const loans = await borrows().find({ bookId: String(id) }).toArray();
   await borrows().deleteMany({ bookId: String(id) });
+
+  try {
+    const removed = await books().deleteOne({ _id: id });
+    if (removed.deletedCount === 0) {
+      throw new ApiError(404, "That book could not be found.");
+    }
+  } catch (error) {
+    if (loans.length > 0) {
+      await borrows().insertMany(loans).catch((restoreError) => {
+        console.error(
+          `[bookclub] could not restore ${loans.length} borrow(s) after a failed delete of ${id}:`,
+          restoreError.message
+        );
+      });
+    }
+    throw error;
+  }
 
   res.json({ message: "Book deleted successfully.", id: String(id) });
 }

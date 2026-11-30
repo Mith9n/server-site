@@ -3,6 +3,7 @@
 const express = require("express");
 const cors = require("cors");
 const env = require("./config/env");
+const { connectDatabase } = require("./db/mongo");
 const { errorHandler, notFoundHandler } = require("./middleware/error");
 const bookRoutes = require("./routes/books.routes");
 const borrowRoutes = require("./routes/borrows.routes");
@@ -11,9 +12,21 @@ const app = express();
 
 app.disable("x-powered-by");
 
+// Only the origins named in CLIENT_ORIGIN are accepted. A local dev server is
+// added on top of them outside production, so a deployment never answers a
+// localhost page.
+const allowedOrigins = Array.from(
+  new Set([
+    ...env.clientOrigins,
+    ...(env.nodeEnv === "production"
+      ? []
+      : ["http://localhost:3000", "http://127.0.0.1:3000"]),
+  ])
+);
+
 app.use(
   cors({
-    origin: [env.clientOrigin, "http://127.0.0.1:3000"],
+    origin: allowedOrigins,
     methods: ["GET", "POST", "PATCH", "DELETE", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
     maxAge: 86400,
@@ -30,6 +43,31 @@ app.use((req, res, next) => {
     );
   });
   next();
+});
+
+// Serverless hosts never run src/server.js, so the first request dials MongoDB
+// instead. connectDatabase() returns the open pool after the first call.
+app.use(async (req, res, next) => {
+  try {
+    await connectDatabase();
+    next();
+  } catch (error) {
+    next(error);
+  }
+});
+
+// A JSON index at the root: the API has no HTML pages, and a bare 404 here reads
+// like a broken deployment to anyone opening the base URL in a browser.
+app.get("/", (req, res) => {
+  res.json({
+    service: "bookclub-api",
+    status: "ok",
+    endpoints: {
+      health: "/api/health",
+      books: "/api/books",
+      borrows: "/api/borrows",
+    },
+  });
 });
 
 app.get("/api/health", (req, res) => {

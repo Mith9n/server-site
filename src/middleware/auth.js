@@ -1,20 +1,33 @@
 "use strict";
 
-const { createRemoteJWKSet, jwtVerify } = require("jose");
 const env = require("../config/env");
 const ApiError = require("../utils/ApiError");
 
-// Keys are fetched once and cached; BetterAuth rotates them rarely.
-const jwks = createRemoteJWKSet(new URL(env.authJwksUrl), {
-  cacheMaxAge: 5 * 60 * 1000,
-  cooldownDuration: 5 * 1000,
-});
+// jose 6 is published as ESM only. A static require() happens to work on newer
+// local Node versions but crashes on the Vercel runtime with ERR_REQUIRE_ESM,
+// so it is loaded once through import() and the prepared verifier is cached.
+let jose = null;
 
-// Only pin issuer/audience when they are configured, so local development keeps
-// working with whatever origin the client is served from.
-const verifyOptions = { clockTolerance: 15 };
-if (env.authIssuer) verifyOptions.issuer = env.authIssuer;
-if (env.authAudience) verifyOptions.audience = env.authAudience;
+async function loadJose() {
+  if (jose) return jose;
+
+  const { createRemoteJWKSet, jwtVerify } = await import("jose");
+
+  // Keys are fetched once and cached; BetterAuth rotates them rarely.
+  const jwks = createRemoteJWKSet(new URL(env.authJwksUrl), {
+    cacheMaxAge: 5 * 60 * 1000,
+    cooldownDuration: 5 * 1000,
+  });
+
+  // Only pin issuer/audience when they are configured, so local development
+  // keeps working with whatever origin the client is served from.
+  const verifyOptions = { clockTolerance: 15 };
+  if (env.authIssuer) verifyOptions.issuer = env.authIssuer;
+  if (env.authAudience) verifyOptions.audience = env.authAudience;
+
+  jose = { jwtVerify, jwks, verifyOptions };
+  return jose;
+}
 
 async function requireAuth(req, res, next) {
   const header = req.headers.authorization || "";
@@ -23,6 +36,8 @@ async function requireAuth(req, res, next) {
   if (!token || scheme.toLowerCase() !== "bearer") {
     throw new ApiError(401, "You must be signed in to do that.");
   }
+
+  const { jwtVerify, jwks, verifyOptions } = await loadJose();
 
   try {
     const { payload } = await jwtVerify(token, jwks, verifyOptions);

@@ -9,8 +9,8 @@ async function start() {
     await connectDatabase();
     console.log(`[bookclub] connected to MongoDB database "${env.mongoDb}"`);
 
-    const server = app.listen(env.port, "127.0.0.1", () => {
-      console.log(`[bookclub] API listening on http://127.0.0.1:${env.port}`);
+    const server = app.listen(env.port, env.host, () => {
+      console.log(`[bookclub] API listening on http://${env.host}:${env.port}`);
     });
 
     const shutdown = async (signal) => {
@@ -29,4 +29,10 @@ async function start() {
   }
 }
 
-start();
+if (process.env.VERCEL) {
+  // Deployed as a Vercel function: the runtime owns the socket, so there is no
+  // port to bind — export the app instead of calling listen().
+  module.exports = app;
+} else {
+  start();
+}

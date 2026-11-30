@@ -20,9 +20,10 @@ Environment variables:
 | Name | Purpose |
 | --- | --- |
 | `PORT` | HTTP port (default `5000`) |
+| `HOST` | Bind address (default `127.0.0.1`; set `0.0.0.0` on a hosted container) |
 | `MONGODB_URI` | Atlas or local connection string |
 | `MONGODB_DB` | Database name (default `readora`) |
-| `CLIENT_ORIGIN` | Allowed CORS origin, e.g. `http://localhost:3000` |
+| `CLIENT_ORIGIN` | Allowed CORS origin(s), comma-separated, e.g. `https://client.example.vercel.app,http://localhost:3000` |
 | `AUTH_JWKS_URL` | BetterAuth JWKS endpoint, e.g. `http://localhost:3000/api/auth/jwks` |
 | `BORROW_DAYS` | Loan length in days (default `14`) |
 
@@ -30,7 +31,7 @@ Environment variables:
 
 | Method | Route | Auth | Description |
 | --- | --- | --- | --- |
-| GET | `/api/books?limit=6` | Public | All books, newest first (MongoDB `sort` + `limit`) |
+| GET | `/api/books?limit=60&offset=0` | Public | All books, newest first (MongoDB `sort` + `skip` + `limit`; `limit` defaults to 60, max 100) |
 | GET | `/api/books/:id` | Public | One book with owner details |
 | POST | `/api/books` | JWT | Add a book; owner comes from the token |
 | PATCH | `/api/books/:id` | JWT | Update your own book (copies adjust around active loans) |
