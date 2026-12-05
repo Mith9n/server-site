@@ -43,6 +43,11 @@ Environment variables:
 | `AUTH_JWKS_URL` | BetterAuth JWKS endpoint, e.g. `http://localhost:3000/api/auth/jwks` |
 | `BORROW_DAYS` | Loan length in days (default `14`) |
 
+`CLIENT_ORIGIN` and `AUTH_JWKS_URL` both contain the client's deployed URL. When that URL changes,
+update both and redeploy: `AUTH_JWKS_URL` defaults to `${CLIENT_ORIGIN}/api/auth/jwks`, so a stale
+`CLIENT_ORIGIN` alone breaks CORS, and a stale `AUTH_JWKS_URL` makes every JWT fail verification
+(401 on all protected routes).
+
 ## Routes
 
 | Method | Route | Auth | Description |
