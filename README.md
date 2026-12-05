@@ -15,6 +15,22 @@ npm run dev            # http://127.0.0.1:5000
 For a deployed client, set `CLIENT_ORIGIN` to the public frontend URL and, where available,
 configure `AUTH_ISSUER` and `AUTH_AUDIENCE` to pin JWT validation to that deployment.
 
+## Deploying to Vercel
+
+This folder is the Vercel project root. `vercel.json` rewrites `/api/:path*` to the
+`api/[...path].js` function; without that rewrite a plain `@vercel/node` catch-all file matches a
+single path segment only, so `/api/books/:id` and `/api/borrows/:id` 404 at the platform before
+Express ever sees them. The function strips the `?path=` query the rewrite appends.
+
+Set for Production (and Preview, if you deploy previews): `MONGODB_URI`, `MONGODB_DB`,
+`CLIENT_ORIGIN` (the deployed client origin), `AUTH_JWKS_URL`
+(`<client origin>/api/auth/jwks`) and optionally `AUTH_ISSUER` / `AUTH_AUDIENCE`. `MONGODB_URI` is
+mandatory — the app throws at startup without it, which surfaces as a 500
+`FUNCTION_INVOCATION_FAILED`.
+
+Check a deployment with `GET /` or `GET /api` (service index), `GET /api/health` (probe) and
+`GET /api/books?limit=1`.
+
 Environment variables:
 
 | Name | Purpose |

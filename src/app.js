@@ -56,9 +56,10 @@ app.use(async (req, res, next) => {
   }
 });
 
-// A JSON index at the root: the API has no HTML pages, and a bare 404 here reads
-// like a broken deployment to anyone opening the base URL in a browser.
-app.get("/", (req, res) => {
+// A JSON index at the root and at /api: the API has no HTML pages, and a bare
+// 404 on those URLs reads like a broken deployment to anyone opening the base
+// URL in a browser. /api is the prefix, not a route, so it needs its own entry.
+const sendIndex = (req, res) => {
   res.json({
     service: "bookclub-api",
     status: "ok",
@@ -68,7 +69,9 @@ app.get("/", (req, res) => {
       borrows: "/api/borrows",
     },
   });
-});
+};
+
+app.get(["/", "/api"], sendIndex);
 
 app.get("/api/health", (req, res) => {
   res.json({ status: "ok", service: "bookclub-api" });
